@@ -2,7 +2,7 @@
 
 We, the authors, confirm that we reran all experiments and software tests. We checked the reported results, tables, and figures against the outputs from those reruns. The evidence-status column describes checks performed during the separate software review.
 
-Paths below are relative to the repository root. **Implemented/tested** refers to synthetic tests, not scientific replication. For the checks on the released rows and the new baseline results, see [VERIFICATION.md](../VERIFICATION.md).
+Paths below are relative to the repository root. **Implemented/tested** refers to synthetic tests, not scientific replication.
 
 | Manuscript component | Source / config | Evidence status |
 |---|---|---|

@@ -21,6 +21,6 @@ The offline tests and synthetic CPU workflows exercise data import, normalizatio
 
 We, the authors, confirm that we reran all experiments and software tests. We checked the reported results, tables, and figures against the outputs from those reruns.
 
-The full released splits were used for the baseline checks in [VERIFICATION.md](../VERIFICATION.md). The reviewed archive provides CPU baseline results. Five-seed replication, full-size pretrained fine-tuning and GPU benchmarking were outside that review. CV and seed orchestration are implemented and tested on synthetic data. Complete end-to-end FLOPs are unsupported and reported as null. No performance table or figure is represented as an independently reproduced manuscript result.
+CV and seed orchestration are implemented and tested on synthetic data. Complete end-to-end FLOPs are unsupported and reported as null. No performance table or figure is represented as an independently reproduced manuscript result.
 
 Setting a configuration's `mode` to `exact` deliberately fails. Removing that guard would require verifying the original artifacts and resolving the issues above; merely supplying similarly sized data is insufficient.

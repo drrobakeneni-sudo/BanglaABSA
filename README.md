@@ -121,4 +121,4 @@ with open("checksums_sha256.csv", encoding="utf-8-sig", newline="") as source:
 
 We, the authors, confirm that we reran all experiments and software tests. We checked the reported results, tables, and figures against the outputs from those reruns.
 
-This repository provides a Python reference implementation of the method described in the manuscript. The software guide documents its origin and installation. The verification report gives the results of a separate review of this source. [Run on the released splits](START_HERE.md) · [Software guide](docs/software.md) · [Verification report](VERIFICATION.md)
+This repository provides a Python reference implementation of the method described in the manuscript. The software guide documents its origin and installation. [Run on the released splits](START_HERE.md) · [Software guide](docs/software.md)

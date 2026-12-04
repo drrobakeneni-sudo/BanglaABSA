@@ -48,4 +48,4 @@ python -m bangla_absa.evaluation.release_groups --test-csv splits/test.csv --pre
 
 ## Evidence boundary
 
-The [reviewed bundle verification](../VERIFICATION.md) records the full-split baseline evaluations and the exact scope of testing. Synthetic tests verify implementation behavior, not paper-level effectiveness. Baseline adaptation choices and deviations must accompany any future table generated with this repository.
+Synthetic tests verify implementation behavior, not paper-level effectiveness. Baseline adaptation choices and deviations must accompany any future table generated with this repository.

@@ -1,6 +1,6 @@
 # Running BanglaABSA on the released CSV splits
 
-This reviewed source bundle builds on the public Python reference implementation in the BanglaABSA repository at commit `40a3fc2ba7750c6556ffcb506634042285d48a90`. It includes corrected experiment workflows, a released-CSV converter, group-level uncertainty estimates, and regression tests. It can be used to conduct and document new experiments. Historical training scripts, checkpoints, predictions, and individual annotator ratings were not available for comparison. [Base commit](https://github.com/drrobakeneni-sudo/BanglaABSA/commit/40a3fc2ba7750c6556ffcb506634042285d48a90)
+This code builds on the public Python reference implementation in the BanglaABSA repository at commit `40a3fc2ba7750c6556ffcb506634042285d48a90`. It includes corrected experiment workflows, a released-CSV converter, group-level uncertainty estimates, and regression tests. It can be used to conduct and document new experiments. Historical training scripts, checkpoints, predictions, and individual annotator ratings were not available for comparison. [Base commit](https://github.com/drrobakeneni-sudo/BanglaABSA/commit/40a3fc2ba7750c6556ffcb506634042285d48a90)
 
 ## Install and prepare
 
@@ -64,4 +64,4 @@ See `docs/software.md` for the other CLI commands. For this particular dataset, 
 python -m pytest --cov=bangla_absa --cov-report=term --cov-fail-under=80 -q
 ```
 
-The test suite exercises the model and evaluation code with small offline fixtures. See `VERIFICATION.md` for the checks executed for this source, including the separately executed checks on the public splits.
+The test suite exercises the model and evaluation code with small offline fixtures.
