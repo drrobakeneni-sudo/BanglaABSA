@@ -1,17 +1,17 @@
 # Local data preparation
 
-Only `examples/` (authored synthetic text) and `templates/` are tracked. Put real data under `private/` outside the tracked tree. The original corpus is not available in this repository.
+The 200,000-row dataset package is in [`../splits/`](../splits) and is documented in the [README](../README.md). Its CSVs are long-form: one text, one target aspect, and one sentiment per row. This directory holds only annotation `templates/`. Put other local data under `private/`, which Git ignores.
 
 Canonical JSONL fields are `review_id` (nonempty opaque string), `text` (nonempty string), optional `labels` with Product/Shop/Transport values Negative/Neutral/Positive/null, and optional string `group_id`, `source_platform`, `date`, plus an optional provenance object. Unknown fields and duplicated IDs are rejected. Missing label keys are unobserved, never Neutral. Label-free prediction records are valid.
 
-CSV requires `review_id,text,Product,Shop,Transport`; blank labels become null. The separate annotation template includes annotator/adjudication columns and must be exported to canonical form before training. Never feed uncertainty notes or source star ratings as sentiment predictors.
+The software's CSV importer requires the review-level columns `review_id,text,Product,Shop,Transport`; blank labels become null. The long-form files in `splits/` use a different schema, and a converter from them to this format is not included. The separate annotation template includes annotator/adjudication columns and must be exported to canonical form before training. Never feed uncertainty notes or source star ratings as sentiment predictors.
 
 ```bash
-bangla-absa prepare --input data/examples/synthetic_reviews.jsonl --out runs/example-prepared
-bangla-absa train --data runs/example-prepared/reviews.jsonl --manifest runs/example-prepared/splits.json --config configs/smoke/m4.json --out runs/example-m4
+bangla-absa prepare --input private/reviews.jsonl --out private/prepared
+bangla-absa train --data private/prepared/reviews.jsonl --manifest private/prepared/splits.json --config configs/models/m4.json --out runs/m4
 ```
 
-For original data, replace the input path and use `configs/models/`. To preserve authorized original split IDs, provide `--manifest private/original-splits.json`. No published split IDs are invented. Group related reviews using `group_id`; duplicates and linked groups cannot cross partitions. `--deduplicate` merges compatible exact duplicate annotations and fails on contradictory labels. Retaining duplicates with common partition membership is the default.
+`bangla-absa smoke --out runs/smoke` runs the same workflow on synthetic fixtures generated in code. To preserve authorized original split IDs, provide `--manifest private/original-splits.json`. No published split IDs are invented. Group related reviews using `group_id`; duplicates and linked groups cannot cross partitions. `--deduplicate` merges compatible exact duplicate annotations and fails on contradictory labels. Retaining duplicates with common partition membership is the default.
 
 ## Optional related dataset
 

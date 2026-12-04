@@ -1,79 +1,122 @@
-# BanglaABSA
+# BanglaABSA 200k
 
-Python research software for **Product, Shop, and Transport sentiment classification** in Bangla, Banglish, and mixed-language reviews. Each aspect has its own Negative / Neutral / Positive distribution. Unobserved aspects remain missing.
+Dataset documentation for *Aspect Aware Ensemble Learning for Multi Aspect Sentiment Classification in E Commerce Reviews*.
 
-This is a **new implementation reconstructed from the supplied manuscript**, *Aspect Aware Ensemble Learning for Multi Aspect Sentiment Classification in E Commerce Reviews*. It is not recovered author code, a release of the original 200,000 reviews, or a claim that the published results have been reproduced. See [reproduction status](docs/reproduction_status.md) and the [paper-to-code map](docs/paper_to_code.md).
+The supplied dataset contains **200,000 labeled text–aspect rows** across **3,572 group IDs**. Each row pairs a review text with one target aspect and records the sentiment toward that aspect. For example, a review may praise the product and criticize delivery. In a row labeled `Transport`, the target is the opinion about delivery. The suffix **200k** refers to the number of rows in this package. The number of independently collected or manually annotated source reviews remains unverified.
 
-## What is included
+## Release history
 
-- M1 logistic regression, M2 XGBoost, M3 Random Forest; M4 Bangla-ABSA-Net; M5 TransNet; M6 weighted probability stacking.
-- All Table 13 comparator families: TF-IDF NB/SVM, fastText BiLSTM, MemNet, ATAE-LSTM, IAN, RAM, seven pretrained checkpoint variants, three-head BanglaBERT, SPC, QA-M, AEN, LCF, and three ensemble controls. Adaptations are stated in [baseline provenance](docs/baseline_provenance.md).
-- Grouped split generation, conservative transliteration, clause alignment, train-fitted cue embeddings, annotation agreement, checkpoint/resume, held-out stacking, repeated seeds, development-only CV, and Tables 10–12 ablations.
-- Independent metrics and denominators, prediction alignment, cluster bootstrap, paired tests, correction for multiple comparisons, ROC/PR/confusion plots, and measured inference benchmarks.
-- Authored synthetic examples, annotation templates, tests, and an offline CPU CI workflow.
+The earlier package documentation reports a one-word spelling change in 83,878 rows of an existing 200,000-row file. It records 116,122 rows retained and the same labels and split assignments across versions. Verifying those changes requires the preceding file. The CSVs document the released texts, labels, and partitions. Tracing a row back to its original platform review requires separate collection records.
 
-## Install
+## Files in this repository
 
-Use Python 3.10 or newer in a virtual environment. The reference dependency versions are in [requirements-lock.txt](requirements-lock.txt); hardware and historical-environment differences are documented in [verification](docs/verification.md).
+| Path | Contents |
+|---|---|
+| `splits/train.csv` | Training rows |
+| `splits/validation.csv` | Validation rows |
+| `splits/test.csv` | Held-out test rows |
+| `metadata/label_distribution.csv` | Row counts for every split, aspect, and sentiment |
+| `metadata/statistics.csv` | Package-level row counts |
+| `checksums_sha256.csv` | SHA-256 manifest supplied with the package |
 
-```bash
-python -m venv .venv
-# Linux/macOS: source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements-lock.txt
-python -m pip install -e . --no-deps
+The CSV files are UTF-8 with a byte-order mark. Git stores them byte for byte, so a fresh clone reproduces the digests in the manifest.
+
+## Table 1. Files and split sizes
+
+| File | Labeled rows | Share | Distinct group IDs |
+|---|---:|---:|---:|
+| `splits/train.csv` | 140,000 | 70% | 2,496 |
+| `splits/validation.csv` | 30,000 | 15% | 537 |
+| `splits/test.csv` | 30,000 | 15% | 539 |
+| **All three splits** | **200,000** | **100%** | **3,572** |
+
+Every `id` is unique and occurs in exactly one split file. Each group ID occurs in a single split. The three split files and the two metadata files match their SHA-256 entries in `checksums_sha256.csv`. The manifest also lists files that are not part of this repository: the combined `original_dataset.csv`, `model_compatibility/original_schema_dataset.csv`, `metadata/verification.json`, and an earlier `README.md`. The manifest's README digest identifies that earlier documentation version.
+
+## Section 3.1. Aspect and sentiment labels
+
+| Target aspect | Meaning in the manuscript |
+|---|---|
+| Product | The purchased item, including its quality, condition, or functionality. |
+| Shop | Seller or platform service, including communication, responsiveness, or the ordering experience. |
+| Transport | Delivery and logistics, including speed, handling, or condition upon arrival. |
+
+**Positive** denotes a favorable evaluation of the target aspect. **Negative** denotes an unfavorable evaluation, complaint, or dissatisfaction. **Neutral** applies when the aspect is discussed without a clear favorable or unfavorable evaluation. A row records a decision only for its named aspect. The other aspects have no observed sentiment in that row.
+
+These definitions summarize the manuscript for readers of the CSVs. The files contain the final labels. Verifying the three-annotator study described in Section 3.1, including its agreement coefficients, requires the original sampled item IDs, individual ratings, and adjudication records. Those records are absent from the supplied data package.
+
+## CSV columns
+
+| Column | Meaning |
+|---|---|
+| `id` | Unique row identifier. |
+| `text` | Text supplied for this example. |
+| `aspect` | Product, Shop, or Transport. |
+| `sentiment` | Negative, Neutral, or Positive for this target aspect. |
+| `label` | Combined aspect and sentiment, such as `transport_negative`. It contains the target and must be excluded from model inputs. |
+| `split` | Training (`train`), validation (`validation`), or test (`test`). |
+| `language` | Supplied language tag: `bn`, `banglish`, or `mix`. |
+| `group_id` | Identifier linking related rows in a split. Some groups contain spelling variants of the same passage. |
+
+## Table 2. Aspect–sentiment decisions in the held-out test file
+
+| Aspect | Negative | Neutral | Positive | Total |
+|---|---:|---:|---:|---:|
+| Product | 3,000 | 1,500 | 5,500 | 10,000 |
+| Shop | 3,000 | 1,700 | 5,300 | 10,000 |
+| Transport | 3,000 | 1,600 | 5,400 | 10,000 |
+| **Total** | **9,000** | **4,800** | **16,200** | **30,000** |
+
+The denominator is **30,000 observed decisions across 539 groups**. Related rows can contribute repeatedly to a cell. For example, all 3,000 Shop–Negative rows share one group ID. The 1,700 Shop–Neutral rows and the 1,600 Transport–Neutral rows likewise each come from a single group within their respective cells. This matters when interpreting class-specific scores or calculating uncertainty.
+
+## Verify the counts
+
+Run the following Python code from the repository root. It uses the standard library and prints the split sizes, group counts, and all nine cells of Table 2.
+
+```python
+import csv
+from collections import Counter, defaultdict
+
+rows = Counter()
+groups = defaultdict(set)
+test_labels = Counter()
+
+for split in ("train", "validation", "test"):
+    with open(f"splits/{split}.csv", encoding="utf-8-sig", newline="") as source:
+        for row in csv.DictReader(source):
+            rows[split] += 1
+            groups[split].add(row["group_id"])
+            if split == "test":
+                test_labels[row["aspect"], row["sentiment"]] += 1
+
+for split in ("train", "validation", "test"):
+    print(split, rows[split], "rows,", len(groups[split]), "groups")
+
+print("Aspect", "Negative", "Neutral", "Positive", sep="\t")
+for aspect in ("Product", "Shop", "Transport"):
+    counts = [test_labels[aspect, tone] for tone in ("Negative", "Neutral", "Positive")]
+    print(aspect, *counts, sep="\t")
 ```
 
-Installation does not download language-model weights or datasets. Full experiments download only the explicitly selected Hugging Face checkpoint, at its recorded immutable revision. fastText models require a local `.vec` file.
+To check the file digests:
 
-## Offline CPU quickstart
+```python
+import csv
+import hashlib
 
-```bash
-bangla-absa smoke --out runs/smoke
-python -m pytest --cov=bangla_absa --cov-report=term-missing
-ruff check src tests scripts
+with open("checksums_sha256.csv", encoding="utf-8-sig", newline="") as source:
+    for row in csv.DictReader(source):
+        if row["file"] == "README.md":
+            print("README.md digest refers to the earlier documentation version")
+            continue
+        try:
+            with open(row["file"], "rb") as data:
+                digest = hashlib.sha256(data.read()).hexdigest()
+        except FileNotFoundError:
+            print(row["file"], "not in this repository")
+            continue
+        print(row["file"], "OK" if digest == row["sha256"] else "MISMATCH")
 ```
 
-The smoke command creates synthetic examples, prepares deterministic partitions, trains tiny M4/M5 branches, trains M6 on held-out predictions, reloads checkpoints, predicts without labels, and evaluates validation/test subsets. Inspect `runs/smoke/smoke-report.json`. **These toy metrics have no scientific performance interpretation.** Outputs under `runs/` are ignored by Git.
+## Software
 
-## From local data to predictions
-
-Start with UTF-8 JSONL records:
-
-```json
-{"review_id":"local-opaque-id","text":"পণ্য ভালো কিন্তু ডেলিভারি দেরি।","labels":{"Product":"Positive","Shop":null,"Transport":"Negative"}}
-```
-
-The example text is synthetic. CSV and JSON adapters are also available. Read [data preparation](data/README.md), [dataset card](docs/dataset_card.md), and [annotation guidelines](docs/annotation_guidelines.md) before importing data.
-
-```bash
-bangla-absa prepare --input private/reviews.jsonl --out private/prepared
-bangla-absa train --data private/prepared/reviews.jsonl --manifest private/prepared/splits.json --config configs/models/m4.json --out runs/m4
-bangla-absa validate --data private/prepared/reviews.jsonl --run runs/m4 --out runs/m4-validation
-bangla-absa test --data private/prepared/reviews.jsonl --run runs/m4 --out runs/m4-test
-bangla-absa predict --data private/new-unlabeled.jsonl --run runs/m4 --out runs/new-predictions.json
-bangla-absa evaluate --predictions runs/m4-test/predictions.json --out runs/m4-figures --plots
-```
-
-`predict` needs only `review_id` and `text`. `validate` and `test` use the saved manifest and reject changed input data. If original split IDs become available, use `prepare --manifest private/original-splits.json`; data changes that invalidate the manifest fail explicitly. Exact reproduction mode currently fails because essential original artifacts are unavailable.
-
-Full-model configs preserve the reported learning rates, batch sizes, epoch limits, and dropout where specified. Unspecified choices are marked reconstructed. Edit `training.device` to `cuda` only when that device is available; enable `mixed_precision` explicitly if wanted. See [architecture](docs/architecture.md), [preprocessing](docs/preprocessing.md), and [experiments](docs/experiments.md).
-
-## Ensemble, baselines, ablations, seeds, and CV
-
-```bash
-bangla-absa ensemble --data private/prepared/reviews.jsonl --manifest private/prepared/splits.json --config configs/models/m6.json --out runs/m6
-python scripts/run_baselines.py --data private/prepared/reviews.jsonl --manifest private/prepared/splits.json --configs configs/models --out runs/baselines
-python scripts/run_ablations.py --data private/prepared/reviews.jsonl --manifest private/prepared/splits.json --out runs/ablations
-python scripts/run_seeds.py --data private/prepared/reviews.jsonl --manifest private/prepared/splits.json --config configs/models/m5.json --out runs/seeds
-python scripts/run_cv.py --data private/prepared/reviews.jsonl --manifest private/prepared/splits.json --config configs/models/m6.json --out runs/cv
-python scripts/export_tables.py --predictions runs/m4-test/predictions.json --out runs/tables.csv
-```
-
-These commands explicitly request training and can be expensive. They are not run during installation. M6 creates its own M4/M5 runs: checkpoint selection uses the designated meta-validation subset, and fusion fitting uses separate held-out subsets. Five-fold CV refits the entire pipeline inside each development fold and never consumes the original test split.
-
-## Evidence and licensing
-
-[Verification](docs/verification.md) records executed commands, test coverage, CPU smoke outcomes, and limitations. No full-corpus training, external validation, or reproduction of manuscript metrics has been performed. No original model checkpoints are included.
-
-The repository owner has not selected a source-code license; publication does not grant an additional open-source license. Third-party models and libraries retain their own terms, including the BanglaBERT repository's noncommercial research restriction. See [third-party notices](THIRD_PARTY_NOTICES.md). The original manuscript and restricted review text are not redistributed here.
+The repository also contains a Python implementation reconstructed from the manuscript, with tests and an offline CI workflow. Its installation and usage are described in [docs/software.md](docs/software.md).

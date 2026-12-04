@@ -1,12 +1,12 @@
 # Dataset card
 
-## Original manuscript corpus: unavailable
+## Manuscript corpus
 
-The manuscript describes BanglaABSA 200k, collected from Daraz, Foodpanda, and Bikroy.com during January 2023–December 2024. Reported filtering counts are 412,847 raw, 247,310 after duplicate/language filtering, 218,604 after length filtering, and 200,000 annotated. Reported splits are 140,000/30,000/30,000. These are author-reported facts, not counts measured by this software release.
+The manuscript describes BanglaABSA 200k, collected from Daraz, Foodpanda, and Bikroy.com during January 2023–December 2024. Reported filtering counts are 412,847 raw, 247,310 after duplicate/language filtering, 218,604 after length filtering, and 200,000 annotated. Reported splits are 140,000/30,000/30,000. These are author-reported facts. The 200,000-row text–aspect package in `splits/` is described, with counts measured from the files, in the [README](../README.md). It has 140,000/30,000/30,000 rows and 3,572 group IDs; the number of independently collected source reviews is unverified.
 
 Aspects: Product, Shop, Transport. Sentiments: Negative, Neutral, Positive. Absence or unavailable annotation is null. The original review/decision-count ambiguity is detailed in [reproduction status](reproduction_status.md).
 
-The restricted corpus, identifiable platform IDs, manuscript, labels, manifests, and model weights are not distributed. This repository does not scrape commercial platforms. A local importer can process data the operator is permitted to use.
+Identifiable platform IDs, the manuscript, annotator-level ratings, and model weights are not distributed. This repository does not scrape commercial platforms. A local importer can process data the operator is permitted to use.
 
 ## Related public corpus: optional, separate
 
@@ -14,9 +14,9 @@ The restricted corpus, identifiable platform IDs, manuscript, labels, manifests,
 
 Optional semantic mapping: product quality→Product, seller service→Shop, delivery→Transport. Price/packaging rows are excluded and counted. Missing labels remain missing. Conflicting labels fail by default or become missing with an explicit recorded policy. Do not describe experiments on this dataset as reproducing the 200k corpus. No such experiments have run here.
 
-## Included synthetic fixtures
+## Synthetic test fixtures
 
-`data/examples/synthetic_reviews.jsonl` contains 135 newly authored, mechanically combined examples with Bengali, Banglish substitutions, emoji, multi-aspect labels, and missing Shop labels. Every row is marked synthetic. Numeric suffixes ensure distinct examples and have no natural-review interpretation. These fixtures test software; they cannot support accuracy, generalization, fairness, or external-validation claims.
+`bangla_absa.synthetic` generates newly authored, mechanically combined examples with Bengali, Banglish substitutions, emoji, multi-aspect labels, and missing Shop labels for the tests and the smoke command. Every row is marked synthetic. Numeric suffixes ensure distinct examples and have no natural-review interpretation. These fixtures test software; they cannot support accuracy, generalization, fairness, or external-validation claims.
 
 ## Privacy and limitations
 

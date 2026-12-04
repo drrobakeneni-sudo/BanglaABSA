@@ -1,0 +1,10 @@
+﻿Metric,Value
+Dataset name,Original Dataset
+Total rows,200000
+Train rows,140000
+Validation rows,30000
+Test rows,30000
+Rows with one word changed,83878
+Rows retained unchanged,116122
+Exact text duplicates,0
+Case spacing punctuation normalized text duplicates,0
