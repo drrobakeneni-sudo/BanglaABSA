@@ -9,11 +9,8 @@ from bangla_absa.data.schema import validate_records
 def read_records(path):
     path = Path(path)
     if path.suffix == ".jsonl":
-        rows = [
-            json.loads(line)
-            for line in path.read_text(encoding="utf-8-sig").splitlines()
-            if line.strip()
-        ]
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            rows = [json.loads(line) for line in source if line.strip()]
     elif path.suffix == ".json":
         rows = json.loads(path.read_text(encoding="utf-8-sig"))
     elif path.suffix == ".csv":
@@ -29,7 +26,7 @@ def read_records(path):
 
 
 def write_records(path, rows):
-    validate_records(rows)
+    rows = validate_records(rows)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(

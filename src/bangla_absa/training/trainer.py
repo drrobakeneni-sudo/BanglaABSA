@@ -9,7 +9,7 @@ from bangla_absa.config import ModelConfig, strict_dataclass
 from bangla_absa.data.schema import labels_array
 from bangla_absa.data.splits import select, validate_splits
 from bangla_absa.evaluation.metrics import evaluate
-from bangla_absa.io import fingerprint, read_json, write_json
+from bangla_absa.io import file_hash, fingerprint, read_json, write_json
 from bangla_absa.models.baselines.fasttext_bilstm import load_vectors
 from bangla_absa.models.common import make_encoder, masked_loss
 from bangla_absa.models.registry import CLASSICAL, build_model
@@ -58,10 +58,15 @@ def train_neural(model, features, train, validation, cfg, directory, signature, 
     scaler = torch.amp.GradScaler("cuda", enabled=amp)
     y = torch.as_tensor(labels_array(train), dtype=torch.long)
     start_epoch, best, stale, history = 0, -math.inf, 0, []
+    best_file = directory / "best.safetensors"
     if resume:
         state = torch.load(directory / "last.pt", map_location="cpu", weights_only=True)
         if state["signature"] != signature:
             raise ValueError("Resume configuration/data/split mismatch")
+        if "best_epoch" in state:
+            candidate = directory / f"best-epoch-{int(state['best_epoch'])}.safetensors"
+            if candidate.is_file():
+                best_file = candidate
         model.load_state_dict(state["model"])
         optimizer.load_state_dict(state["optimizer"])
         scheduler.load_state_dict(state["scheduler"])
@@ -73,6 +78,7 @@ def train_neural(model, features, train, validation, cfg, directory, signature, 
             state["stale"],
             state["history"],
         )
+    best_epoch = state.get("best_epoch", -1) if resume else -1
     reduction = "sum" if model.cfg.name == "m4" else "mean"
     smoothing = 0.2 if model.cfg.name == "aen" else 0.0
     for epoch in range(start_epoch, cfg.epochs):
@@ -115,7 +121,11 @@ def train_neural(model, features, train, validation, cfg, directory, signature, 
         )
         if score > best:
             best, stale = score, 0
-            save_weights(model, directory / "best.safetensors")
+            best_epoch = epoch
+            best_file = directory / f"best-epoch-{epoch}.safetensors"
+            temporary = best_file.with_suffix(".tmp")
+            save_weights(model, temporary)
+            temporary.replace(best_file)
         else:
             stale += 1
         torch.save(
@@ -129,12 +139,22 @@ def train_neural(model, features, train, validation, cfg, directory, signature, 
                 "epoch": epoch,
                 "best": best,
                 "stale": stale,
+                "best_epoch": best_epoch,
                 "history": history,
             },
-            directory / "last.pt",
+            directory / "last.pt.tmp",
         )
+        (directory / "last.pt.tmp").replace(directory / "last.pt")
+        for previous in directory.glob("best-epoch-*.safetensors"):
+            if previous != best_file:
+                previous.unlink()
         write_json(directory / "history.json", history)
-    load_weights(model, directory / "best.safetensors")
+    final = directory / "best.safetensors"
+    if best_file != final:
+        # Either name is sufficient for recovery once this rename completes.
+        best_file.replace(final)
+    load_weights(model, final)
+    write_json(directory / "history.json", history)
     return history
 
 
@@ -178,10 +198,23 @@ def fit_run(
         }
     )
     if resume:
-        verify(directory)
-        old = read_json(directory / "run.json")
+        if (directory / "checksums.json").is_file():
+            verify(directory)
+            old = read_json(directory / "run.json")
+        else:
+            if not (directory / "pending.json").is_file() or not (directory / "last.pt").is_file():
+                raise ValueError("Resume requires a completed epoch checkpoint")
+            old = read_json(directory / "pending.json")
+            for name, digest in old["feature_hashes"].items():
+                asset = (directory / name).resolve()
+                if not asset.is_relative_to(directory.resolve()) or file_hash(asset) != digest:
+                    raise ValueError("Resume feature checksum mismatch")
         if old["signature"] != signature:
             raise ValueError("Resume configuration/data/split mismatch")
+        if (directory / "checksums.json").is_file():
+            if old["mode"] != mode:
+                raise ValueError("Resume mode mismatch")
+            return old
         pipeline = Pipeline.load(directory / "preprocessing.json")
     else:
         pipeline = Pipeline()
@@ -217,21 +250,20 @@ def fit_run(
             if resume
             else Features(model_cfg, pipeline).fit(train)
         )
-        features.save(directory)
+        if not resume:
+            features.save(directory)
         local_config = (
             read_json(directory / "encoder.json") if resume and model_cfg.encoder == "hf" else None
         )
         encoder = make_encoder(model_cfg, local_config) if resume else None
         model = build_model(model_cfg, train_cfg.seed, encoder)
-        if model_cfg.encoder == "hf":
+        if model_cfg.encoder == "hf" and not resume:
             write_json(directory / "encoder.json", model.encoder.model.config.to_dict())
         if model_cfg.encoder == "static" and not resume:
             if model_cfg.fasttext_path:
                 metadata["fasttext_vectors_found"] = load_vectors(
                     model_cfg.fasttext_path, features.vocabulary, model.encoder.embedding
                 )
-                from bangla_absa.io import file_hash
-
                 metadata["fasttext_sha256"] = file_hash(model_cfg.fasttext_path)
             elif mode != "synthetic" and model_cfg.name in {
                 "fasttext_bilstm",
@@ -243,6 +275,24 @@ def fit_run(
                 raise ValueError(
                     "Provide a local fastText .vec in model.fasttext_path; see data/README.md"
                 )
+        if resume:
+            metadata.update(
+                {k: old[k] for k in ("fasttext_vectors_found", "fasttext_sha256") if k in old}
+            )
+        else:
+            assets = {
+                p.relative_to(directory).as_posix(): file_hash(p)
+                for p in directory.rglob("*")
+                if p.is_file()
+            }
+            write_json(
+                directory / "pending.json",
+                {
+                    "signature": signature,
+                    "feature_hashes": assets,
+                    **{k: v for k, v in metadata.items() if k.startswith("fasttext_")},
+                },
+            )
         history = train_neural(
             model, features, train, validation, train_cfg, directory, signature, resume
         )

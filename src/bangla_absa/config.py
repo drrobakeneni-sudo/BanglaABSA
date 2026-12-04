@@ -109,8 +109,8 @@ def load_config(path):
         raise ValueError("Unknown top-level config fields")
     if data.get("mode", "reconstruction") == "exact":
         raise ValueError(
-            "Exact reproduction unavailable: original corpus, manifests, layer settings, "
-            "parser, lexicons, seeds and stacking protocol have not been verified"
+            "Exact reproduction unavailable: this package implements a reconstruction. "
+            "Use the historical run configuration and artifacts for exact reproduction."
         )
     if data.get("mode", "reconstruction") not in {"reconstruction", "synthetic"}:
         raise ValueError("Invalid experiment mode")

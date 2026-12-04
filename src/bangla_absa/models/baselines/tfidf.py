@@ -1,15 +1,18 @@
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse import vstack
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.svm import LinearSVC
 
 from bangla_absa.data.schema import labels_array
+from bangla_absa.data.splits import groups, validate_splits
 from bangla_absa.io import read_json, write_json
 
 
@@ -26,6 +29,15 @@ class TfidfModel:
     def fit(self, train, validation=None, role="train"):
         if role != "train":
             raise ValueError("Classical models may only fit on train")
+        if self.cfg.name == "svm":
+            if validation:
+                manifest = {r["review_id"]: "train" for r in train}
+                manifest.update({r["review_id"]: "validation" for r in validation})
+                validate_splits([*train, *validation], manifest)
+            else:
+                group_codes = np.empty(len(train), dtype=int)
+                for code, members in enumerate(groups(train)):
+                    group_codes[members] = code
         x = self.vectorizer.fit_transform([r["text"] for r in train])
         y = labels_array(train)
         xv = self.vectorizer.transform([r["text"] for r in validation]) if validation else None
@@ -33,7 +45,7 @@ class TfidfModel:
         self.estimators, self.class_maps = [], []
         for a in range(3):
             valid = y[:, a] >= 0
-            classes, counts = np.unique(y[valid, a], return_counts=True)
+            classes = np.unique(y[valid, a])
             if len(classes) == 0:
                 raise ValueError("Every aspect needs at least one observed training label")
             name = self.cfg.name
@@ -72,12 +84,38 @@ class TfidfModel:
             elif name == "naive_bayes":
                 estimator = MultinomialNB(alpha=1)
             elif name == "svm":
-                folds = min(self.cfg.svm_calibration_folds, int(counts.min()))
-                if folds < 2:
-                    raise ValueError("SVM calibration needs at least two train examples per class")
+                fit_x, fit_y = x[valid], y[valid, a]
+                if validation:
+                    observed = yv[:, a] >= 0
+                    if not observed.any() or not np.isin(yv[observed, a], classes).all():
+                        raise ValueError(
+                            "SVM needs observed validation labels supported by training"
+                        )
+                    n_train = len(fit_y)
+                    fit_x = vstack([fit_x, xv[observed]], format="csr")
+                    fit_y = np.concatenate([fit_y, yv[observed, a]])
+                    folds = [(np.arange(n_train), np.arange(n_train, len(fit_y)))]
+                else:
+                    codes = group_codes[valid]
+                    n_folds = min(
+                        self.cfg.svm_calibration_folds,
+                        min(len(np.unique(codes[fit_y == c])) for c in classes),
+                    )
+                    if n_folds < 2:
+                        raise ValueError("Provide group-disjoint validation for SVM calibration")
+                    splitter = StratifiedGroupKFold(n_folds, shuffle=True, random_state=self.seed)
+                    folds = list(splitter.split(fit_x, fit_y, codes))
+                    if any(len(np.unique(fit_y[t])) != len(classes) for t, _ in folds):
+                        raise ValueError("Provide group-disjoint validation for SVM calibration")
                 estimator = CalibratedClassifierCV(
-                    LinearSVC(C=1, random_state=self.seed), method="sigmoid", cv=folds
-                )
+                    LinearSVC(C=1, random_state=self.seed),
+                    method="sigmoid",
+                    cv=folds,
+                    ensemble=True,
+                ).fit(fit_x, fit_y)
+                self.class_maps.append(estimator.classes_.astype(int).tolist())
+                self.estimators.append(estimator)
+                continue
             else:
                 raise ValueError("Unknown TF-IDF model")
             if name == "m2" and len(classes) > 1:

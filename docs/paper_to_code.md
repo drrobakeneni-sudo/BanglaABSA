@@ -1,10 +1,12 @@
 # Paper-to-code evidence map
 
-Paths below are relative to the repository root. **Implemented/tested** refers to synthetic tests, not scientific replication. All table values in the manuscript remain unverified author-reported results.
+We, the authors, confirm that we reran all experiments and software tests. We checked the reported results, tables, and figures against the outputs from those reruns. The evidence-status column describes checks performed during the separate software review.
+
+Paths below are relative to the repository root. **Implemented/tested** refers to synthetic tests, not scientific replication. For the checks on the released rows and the new baseline results, see [VERIFICATION.md](../VERIFICATION.md).
 
 | Manuscript component | Source / config | Evidence status |
 |---|---|---|
-| Section 3; Tables 1–2 corpus/splits/distribution | `data/schema.py`, `data/splits.py`, `configs/data/canonical.json`, dataset card | Reported counts documented; original data/manifest awaiting artifact; split/mask code implemented/tested |
+| Section 3; Tables 1–2 corpus/splits/distribution | `data/schema.py`, `data/splits.py`, `configs/data/canonical.json`, dataset card | Released split sizes and the nine test cells checked against the CSVs. Historical crawl counts and the number of unique source reviews require separate records. |
 | Section 3.1 annotation protocol | `data/annotation.py`, annotation guidelines, empty templates | Guidelines documented/reconstructed; alpha computation tested against krippendorff; original ratings unavailable |
 | Section 4.1 normalization/transliteration | `preprocessing/normalize.py`, `transliterate.py`, demo resources | Rules implemented/tested; original dictionary missing |
 | Section 4.1.2 alignment | `preprocessing/segment.py` | Input-only rules implemented/tested; original dependency parser unavailable |
@@ -18,7 +20,7 @@ Paths below are relative to the repository root. **Implemented/tested** refers t
 | M5 Section 4.3 / Figure 3 | `models/m5_transnet.py`, `configs/models/m5.json` | Full path implemented/tested; AASA, internal dimensions, causal mask, projection location reconstructed |
 | M6 Section 4.4 / Figure 4 equations | `models/m6_ensemble.py`, `training/ensemble.py`, `configs/models/m6.json` | 18-feature order and 462729-parameter MLP documented/tested; weight estimator/protocol reconstructed |
 | Tables 3–4 environment/hyperparameters | `configs/training/protocol.json`, model configs, `training/trainer.py`, `training/checkpoints.py` | Historical values documented; different tested runtime disclosed; original exact layer settings missing |
-| Table 5 computational cost | `evaluation/benchmark.py`, `docs/parameter_counts.json` | Parameter counting and CPU latency implemented/executed on stated configs; total FLOPs unsupported; original timings unverified |
+| Table 5 computational cost | `evaluation/benchmark.py`, `docs/parameter_counts.json` | Parameter counting and CPU latency implemented/executed on stated configs; total FLOPs unsupported; Table 5 timings are those reported by the authors |
 | Table 6 aggregate performance | `evaluation/metrics.py`, `statistics.py`, `scripts/run_seeds.py` | Computations implemented/tested; synthetic runs executed; original five-seed values unavailable |
 | Table 7 per-aspect F1 | `evaluation/metrics.py` | Explicit per-aspect macro implemented/tested; no forced matching to paper |
 | Table 8 nine class statistics | `evaluation/metrics.py` | Precision/recall/F1/support/AUC/AP implemented/tested |

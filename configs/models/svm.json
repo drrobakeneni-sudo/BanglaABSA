@@ -50,7 +50,7 @@
   "provenance": {
     "documented": "Manuscript Sections 4.2–4.5 and Tables 4, 10–13 where stated",
     "reconstructed": "All omitted widths, heads, schedules, layer counts, feature limits and seed values",
-    "selection": "Mean per-aspect macro F1 on validation only",
+    "selection": "TF-IDF and LinearSVC fit on training rows. Sigmoid probability calibration uses the group-disjoint validation split.",
     "checkpoint_verified": "2026-10-08; official model config and immutable revision",
     "proposed_seeds": [
       17,

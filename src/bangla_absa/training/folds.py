@@ -33,6 +33,8 @@ def run_cv(
     mode="reconstruction",
     ensemble_configs=None,
     folds=5,
+    config_path=None,
+    resume=False,
 ):
     output = []
     for i, (development, split) in enumerate(
@@ -42,7 +44,11 @@ def run_cv(
         fit_records = [r for r in development if split[r["review_id"]] != "outer_test"]
         fit_manifest = {r["review_id"]: split[r["review_id"]] for r in fit_records}
         run = Path(directory) / f"fold-{i}"
-        if ensemble_configs is not None:
+        if config_path is not None:
+            from bangla_absa.experiments import execute
+
+            execute(fit_records, fit_manifest, config_path, run, resume=resume)
+        elif ensemble_configs is not None:
             from bangla_absa.training.ensemble import train_ensemble
 
             configs, trainings = ensemble_configs

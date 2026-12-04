@@ -7,7 +7,11 @@ from bangla_absa.io import read_json, write_json
 
 def save_predictions(path, ids, y, p, split, seed, checkpoint_id):
     y, p = validate_predictions(y, p)
-    if len(ids) != len(y) or len(ids) != len(set(ids)):
+    if (
+        any(not isinstance(rid, str) or not rid.strip() for rid in ids)
+        or len(ids) != len(y)
+        or len(ids) != len(set(ids))
+    ):
         raise ValueError("Prediction IDs must be unique and aligned")
     rows = [
         {
@@ -38,6 +42,10 @@ def load_predictions(path):
     data = read_json(path)
     if data["aspect_order"] != list(ASPECTS) or data["sentiment_order"] != list(SENTIMENTS):
         raise ValueError("Prediction class order mismatch")
+    if any(
+        not isinstance(r.get("review_id"), str) or not r["review_id"].strip() for r in data["rows"]
+    ):
+        raise ValueError("Prediction IDs must be nonempty strings")
     ids = list(dict.fromkeys(r["review_id"] for r in data["rows"]))
     index = {rid: i for i, rid in enumerate(ids)}
     y = np.full((len(ids), 3), -1)
@@ -50,9 +58,12 @@ def load_predictions(path):
         seen.add(key)
         i, a = index[key[0]], ASPECTS.index(key[1])
         y[i, a] = SENTIMENTS.index(row["gold"]) if row["gold"] is not None else -1
-        if row["observed"] != bool(y[i, a] >= 0):
+        if row["observed"] is not bool(y[i, a] >= 0):
             raise ValueError("Observed mask disagrees with gold label")
-        p[i, a] = row["probabilities"]
+        vector = np.asarray(row["probabilities"])
+        if vector.shape != (3,) or vector.dtype.kind not in "fiu":
+            raise ValueError("Expected three probabilities per decision")
+        p[i, a] = vector
         if row["predicted"] != SENTIMENTS[int(p[i, a].argmax())]:
             raise ValueError("Stored predicted label disagrees with probabilities")
     validate_predictions(y, p)

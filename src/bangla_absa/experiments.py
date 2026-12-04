@@ -12,6 +12,8 @@ from bangla_absa.training.trainer import fit_run, predict_run
 
 
 def execute(records, manifest, config_path, directory, resume=False):
+    directory = Path(directory)
+    resume = resume and directory.exists() and any(directory.iterdir())
     cfg, tc, raw = load_config(config_path)
     mode = raw.get("mode", "reconstruction")
     if cfg.name in {
@@ -41,10 +43,22 @@ def execute(records, manifest, config_path, directory, resume=False):
         seeds = raw.get("provenance", {}).get("proposed_seeds", [17, 29, 43, 71, 101])
         if len(seeds) != 5 or len(set(seeds)) != 5:
             raise ValueError("M5 five-seed vote requires five distinct seeds")
+        if resume and (directory / "checksums.json").is_file():
+            from bangla_absa.training.checkpoints import verify
+
+            verify(directory)
         runs = []
         for seed in seeds:
             path = Path(directory) / f"seed-{seed}"
-            fit_run(records, manifest, base, replace(base_tc, seed=seed), path, mode=mode)
+            fit_run(
+                records,
+                manifest,
+                base,
+                replace(base_tc, seed=seed),
+                path,
+                mode=mode,
+                resume=resume and path.exists() and any(path.iterdir()),
+            )
             runs.append(path.name)
         meta = {
             "kind": "voting",

@@ -4,7 +4,7 @@ These are newly written category-aspect implementations. None is represented as 
 
 | Comparator | Implementation and adaptation | Primary reference |
 |---|---|---|
-| NB / SVM | Sparse TF-IDF; MultinomialNB; LinearSVC with sigmoid calibration using only training folds | [scikit-learn calibration](https://scikit-learn.org/stable/modules/calibration.html) |
+| NB / SVM | Sparse TF-IDF; MultinomialNB; LinearSVC with sigmoid calibration on group-disjoint validation rows | [scikit-learn calibration](https://scikit-learn.org/stable/modules/calibration.html) |
 | fastText BiLSTM | Local 300-d Bangla `.vec` initialization, packed bidirectional LSTM, masked pooled 9-logit output | [Official fastText vectors](https://fasttext.cc/docs/en/crawl-vectors.html) |
 | MemNet | Category-phrase mean query, repeated additive memory attention, residual query transition | [Tang et al., 2016](https://aclanthology.org/D16-1021/) |
 | ATAE-LSTM | Category vector concatenated at every recurrent input, aspect-conditioned additive attention, final recurrent-state fusion | [Wang et al., 2016](https://aclanthology.org/D16-1058/) |
@@ -24,7 +24,7 @@ These are newly written category-aspect implementations. None is represented as 
 
 The category phrases are `পণ্য মান`, `দোকান সেবা`, and `পরিবহন ডেলিভারি`. QA-M asks a Bangla question about each phrase's sentiment. IAN and AEN encode these phrases separately rather than inventing their positions in the review. MemNet omits unavailable target-relative location weights. RAM substitutes distance to rule-aligned category clauses for target-span position and appends a normalized distance feature. LCF uses the same clause-distance weighting and broadcasts the global sentence-pair CLS vector before token fusion; this differs from the original span-aligned concatenation. When no category cue is found, the full context is retained. AEN uses PyTorch multihead dot-product attention rather than copying the reference implementation's MLP scoring module; that scoring choice is reconstructed and should be ablated in future scientific comparisons.
 
-Static baselines share official fastText word-vector initialization in full configs; OOV entries remain seeded random trainable vectors. The `.vec` adapter does not synthesize subword OOV vectors from the fastText binary model. All learned resources use training data only. Calibration excludes validation/test labels, though the global TF-IDF vocabulary is fitted on the whole training partition before internal calibration folds; nested fold-specific vectorizer fitting is not claimed.
+Static baselines share official fastText word-vector initialization in full configs; OOV entries remain seeded random trainable vectors. The `.vec` adapter does not synthesize subword OOV vectors from the fastText binary model. The released-data SVM fits its TF-IDF vocabulary and margins on training rows. It fits sigmoid calibrators using observed labels in the designated validation split after checking group and normalized-text separation. This is a reconstruction choice. Shop–Neutral has no validation examples in this release, so that class has no positive calibration observations. The test set is reserved for evaluation. Direct calls without validation use stratified, group-disjoint folds within training. In that fallback the vocabulary is fitted once on training text before forming folds.
 
 ## Verified checkpoint IDs
 

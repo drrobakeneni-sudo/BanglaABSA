@@ -4,7 +4,9 @@ The 200,000-row dataset package is in [`../splits/`](../splits) and is documente
 
 Canonical JSONL fields are `review_id` (nonempty opaque string), `text` (nonempty string), optional `labels` with Product/Shop/Transport values Negative/Neutral/Positive/null, and optional string `group_id`, `source_platform`, `date`, plus an optional provenance object. Unknown fields and duplicated IDs are rejected. Missing label keys are unobserved, never Neutral. Label-free prediction records are valid.
 
-The software's CSV importer requires the review-level columns `review_id,text,Product,Shop,Transport`; blank labels become null. The long-form files in `splits/` use a different schema, and a converter from them to this format is not included. The separate annotation template includes annotator/adjudication columns and must be exported to canonical form before training. Never feed uncertainty notes or source star ratings as sentiment predictors.
+The software's CSV importer requires the review-level columns `review_id,text,Product,Shop,Transport`; blank labels become null. The long-form files in `splits/` use a different schema. Convert them with `python -m bangla_absa.data.release_csv --splits splits --checksums checksums_sha256.csv --out prepared`, which keeps the published partitions and writes `reviews.jsonl` and `splits.json` (see [START_HERE.md](../START_HERE.md)). The separate annotation template includes annotator/adjudication columns and must be exported to canonical form before training. Never feed uncertainty notes or source star ratings as sentiment predictors.
+
+For other review-level data:
 
 ```bash
 bangla-absa prepare --input private/reviews.jsonl --out private/prepared

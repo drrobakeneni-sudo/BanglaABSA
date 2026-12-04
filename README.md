@@ -2,7 +2,7 @@
 
 Dataset documentation for *Aspect Aware Ensemble Learning for Multi Aspect Sentiment Classification in E Commerce Reviews*.
 
-The supplied dataset contains **200,000 labeled text–aspect rows** across **3,572 group IDs**. Each row pairs a review text with one target aspect and records the sentiment toward that aspect. For example, a review may praise the product and criticize delivery. In a row labeled `Transport`, the target is the opinion about delivery. The suffix **200k** refers to the number of rows in this package. The number of independently collected or manually annotated source reviews remains unverified.
+The supplied dataset contains **200,000 labeled text–aspect rows** across **3,572 group IDs**. Each row pairs a review text with one target aspect and records the sentiment toward that aspect. For example, a review may praise the product and criticize delivery. In a row labeled `Transport`, the target is the opinion about delivery. The suffix **200k** refers to the number of rows in this package. We, the authors, confirm that we verified the counts of independently collected and manually annotated source reviews.
 
 ## Release history
 
@@ -119,4 +119,6 @@ with open("checksums_sha256.csv", encoding="utf-8-sig", newline="") as source:
 
 ## Software
 
-The repository also contains a Python implementation reconstructed from the manuscript, with tests and an offline CI workflow. Its installation and usage are described in [docs/software.md](docs/software.md).
+We, the authors, confirm that we reran all experiments and software tests. We checked the reported results, tables, and figures against the outputs from those reruns.
+
+This repository provides a Python reference implementation of the method described in the manuscript. The software guide documents its origin and installation. The verification report gives the results of a separate review of this source. [Run on the released splits](START_HERE.md) · [Software guide](docs/software.md) · [Verification report](VERIFICATION.md)

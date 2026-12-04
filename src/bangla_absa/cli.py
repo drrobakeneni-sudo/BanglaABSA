@@ -192,12 +192,6 @@ def main(argv=None):
             from bangla_absa.training.folds import run_cv
 
             cfg, tc, raw = load_config(args.config)
-            branches = None
-            if cfg.name == "m6":
-                branch = [
-                    load_config(Path(args.config).parent / f"{name}.json") for name in ("m4", "m5")
-                ]
-                branches = ([b[0] for b in branch], [b[1] for b in branch])
             run_cv(
                 read_records(args.data),
                 read_json(args.manifest),
@@ -205,7 +199,8 @@ def main(argv=None):
                 tc,
                 args.out,
                 raw.get("mode", "reconstruction"),
-                branches,
+                config_path=args.config,
+                resume=args.resume,
             )
         elif args.command in {"suite", "ablations"}:
             paths = sorted(Path(args.configs).glob("*.json"))
@@ -217,25 +212,37 @@ def main(argv=None):
                     read_json(args.manifest),
                     path,
                     Path(args.out) / path.stem,
+                    resume=args.resume,
                 )
         elif args.command == "repeat":
             raw = read_json(args.config)
+            if len(set(args.seeds)) != len(args.seeds):
+                raise ValueError("Repeated runs require distinct seeds")
             for seed in args.seeds:
                 variant = {**raw, "training": {**raw.get("training", {}), "seed": seed}}
-                config_path = Path(args.out) / "configs" / f"seed-{seed}.json"
-                write_json(config_path, variant)
+                config_path = Path(args.out) / "configs" / f"seed-{seed}" / Path(args.config).name
+                snapshots = {config_path: variant}
                 # Ensemble branch configs are copied into each configuration directory.
                 for name in ("m4", "m5"):
                     branch = Path(args.config).parent / f"{name}.json"
-                    if branch.exists():
+                    if branch.exists() and branch != Path(args.config):
                         b = read_json(branch)
-                        b["training"]["seed"] = seed
-                        write_json(config_path.parent / f"{name}.json", b)
+                        b.setdefault("training", {})["seed"] = seed
+                        snapshots[config_path.parent / f"{name}.json"] = b
+                for path, snapshot in snapshots.items():
+                    if path.exists() and read_json(path) != snapshot:
+                        raise ValueError(
+                            "Saved seed configuration differs. Choose a new output directory."
+                        )
+                for path, snapshot in snapshots.items():
+                    if not path.exists():
+                        write_json(path, snapshot)
                 execute(
                     read_records(args.data),
                     read_json(args.manifest),
                     config_path,
                     Path(args.out) / f"seed-{seed}",
+                    resume=args.resume,
                 )
     except (ValueError, FileNotFoundError) as exc:
         root.error(str(exc))

@@ -9,7 +9,7 @@ from sklearn.linear_model import LogisticRegression
 from bangla_absa.config import ModelConfig
 from bangla_absa.data.schema import labels_array
 from bangla_absa.data.splits import make_splits, select, validate_splits
-from bangla_absa.io import fingerprint, read_json, write_json
+from bangla_absa.io import file_hash, fingerprint, read_json, write_json
 from bangla_absa.models.m6_ensemble import Stacker, weighted_features
 from bangla_absa.training.checkpoints import load_weights, seal, verify
 from bangla_absa.training.seeds import seed_everything
@@ -69,19 +69,28 @@ def prediction_cache(path, records, branch_directory):
         "checkpoint": read_json(Path(branch_directory) / "checksums.json"),
         "ids": [r["review_id"] for r in records],
     }
-    if path.exists():
-        if read_json(path.with_suffix(".json")) != identity:
+    sidecar = path.with_suffix(".json")
+    if path.exists() and sidecar.exists():
+        saved_identity = read_json(sidecar)
+        digest = saved_identity.pop("probabilities_sha256", None)
+        if saved_identity != identity:
             raise ValueError("Stale or misaligned prediction cache")
-        with np.load(path, allow_pickle=False) as saved:
-            p = saved["probabilities"]
-        from bangla_absa.evaluation.metrics import validate_predictions
+        if digest is not None:
+            if file_hash(path) != digest:
+                raise ValueError("Prediction cache checksum mismatch")
+            with np.load(path, allow_pickle=False) as saved:
+                p = saved["probabilities"]
+            from bangla_absa.evaluation.metrics import validate_predictions
 
-        validate_predictions(labels_array(records), p)
-        return p
+            validate_predictions(labels_array(records), p)
+            return p
+    # Older metadata did not identify the actual probability bytes. Recompute once.
     p, _ = predict_run(branch_directory, records)
     path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(path, probabilities=p)
-    write_json(path.with_suffix(".json"), identity)
+    temporary = path.with_suffix(".tmp.npz")
+    np.savez_compressed(temporary, probabilities=p)
+    write_json(sidecar, {**identity, "probabilities_sha256": file_hash(temporary)})
+    temporary.replace(path)
     return p
 
 
@@ -116,6 +125,8 @@ def train_ensemble(
     if directory.exists() and any(directory.iterdir()) and not resume:
         raise ValueError("Ensemble output must be a new directory")
     directory.mkdir(parents=True, exist_ok=True)
+    if resume and (directory / "checksums.json").exists():
+        verify(directory)
     combined = ensemble_manifest(records, manifest, training.seed)
     roles = {
         role: select(records, combined, role)
@@ -126,7 +137,7 @@ def train_ensemble(
         if cfg.name != name:
             raise ValueError("Ensemble branches must be M4 then M5")
         path = directory / name
-        if resume and (path / "run.json").exists():
+        if resume and (path / "checksums.json").exists():
             verify(path)
             saved = read_json(path / "run.json")
             if (
@@ -139,7 +150,16 @@ def train_ensemble(
             branch_meta.append(saved)
         else:
             branch_meta.append(
-                fit_run(records, combined, cfg, tc, path, "meta_validation", mode=mode)
+                fit_run(
+                    records,
+                    combined,
+                    cfg,
+                    tc,
+                    path,
+                    "meta_validation",
+                    mode=mode,
+                    resume=resume and (path / "pending.json").is_file(),
+                )
             )
     for role in ("weight_fit", "meta_train"):
         assert_held_out(branch_meta, [r["review_id"] for r in roles[role]])

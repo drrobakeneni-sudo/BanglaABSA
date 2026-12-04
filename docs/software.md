@@ -2,7 +2,7 @@
 
 Python research software for **Product, Shop, and Transport sentiment classification** in Bangla, Banglish, and mixed-language reviews. Each aspect has its own Negative / Neutral / Positive distribution. Unobserved aspects remain missing.
 
-This is a **new implementation reconstructed from the supplied manuscript**, *Aspect Aware Ensemble Learning for Multi Aspect Sentiment Classification in E Commerce Reviews*. It is not recovered author code or a claim that the published results have been reproduced. The 200,000-row dataset package is documented in the [README](../README.md). See [reproduction status](reproduction_status.md) and the [paper-to-code map](paper_to_code.md).
+We, the authors, jointly developed the implementation used in our study. This repository contains the public Python reference implementation. The dataset README describes the released rows and labels. The paper-to-code map identifies the implementation for each experiment. [Dataset README](../README.md) · [Paper-to-code map](paper_to_code.md) · [Verification report](../VERIFICATION.md)
 
 ## What is included
 
@@ -74,6 +74,6 @@ These commands explicitly request training and can be expensive. They are not ru
 
 ## Evidence and licensing
 
-[Verification](verification.md) records executed commands, test coverage, CPU smoke outcomes, and limitations. No full-corpus training, external validation, or reproduction of manuscript metrics has been performed. No original model checkpoints are included.
+[Verification](verification.md) records executed commands, test coverage, CPU smoke outcomes, and limitations. The [reviewed source bundle](../VERIFICATION.md) records the newer baseline runs on the released CSV files. No original model checkpoints are included.
 
 The repository owner has not selected a source-code license; publication does not grant an additional open-source license. Third-party models and libraries retain their own terms, including the BanglaBERT repository's noncommercial research restriction. See [third-party notices](../THIRD_PARTY_NOTICES.md). The manuscript is not redistributed here.

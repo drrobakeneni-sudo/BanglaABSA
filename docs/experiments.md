@@ -6,7 +6,7 @@
 
 Five proposed seeds are 17, 29, 43, 71, 101. They are **new**, not recovered original seeds. M4/M5/M6 documented optimizer settings are retained; other epoch limits, dimensions, warmup, clipping, monitor, and learning-rate schedule are reconstructed. The schedule is linear warmup/decay; gradient clipping uses norm 1; validation mean aspect macro F1 selects checkpoints. AEN uses .2 label smoothing. Checkpoint metadata records package versions, OS/Python, CPU/GPU, git commit when available, data/split hashes, IDs consumed by fitting/selection, and complete configuration.
 
-`train --resume` restores last neural model parameters, AdamW, scheduler, gradient scaler, RNG states, best score, patience, and epoch. The config/data/split signature must match, including planned epoch count. It resumes an interrupted planned run; it does not silently extend a finished plan. Classical fitting is atomic. Ensemble resume checks the branch configurations and data before reusing them. Completed branches remain frozen for fusion training. Checkpoint selection never uses test metrics.
+`train --resume` restores last neural model parameters, AdamW, scheduler, gradient scaler, RNG states, best score, patience, and epoch. The config/data/split signature must match, including planned epoch count. It resumes an interrupted planned run; it does not silently extend a finished plan. Completed classical fits can be reused with a matching configuration and verified checkpoint. A neural run can resume after its first completed epoch. Ensemble resume checks the branch configurations and data before reusing them. Completed branches remain frozen for fusion training. Checkpoint selection never uses test metrics.
 
 ## Evaluation definitions
 
@@ -36,10 +36,16 @@ Alignment requires matching IDs, gold/masks, split, and seed. Exact McNemar uses
 
 Branch analysis distinguishes both correct, same wrong answer, one correct, and disagree/neither correct. With M6 predictions it counts corrections, regressions, and selections of neither branch's argmax. The hard-label branch oracle is **not** an upper bound on probability stacking.
 
+For the released single-aspect CSV files, related text variants share a group ID. Use the following command for a paired accuracy interval across test groups. Decision-level McNemar p-values and row-resampled intervals assume independence that this release does not establish.
+
+```bash
+python -m bangla_absa.evaluation.release_groups --test-csv splits/test.csv --predictions runs/m4-test/predictions.json --comparator runs/m5-test/predictions.json
+```
+
 ## Cost measurement
 
 `bangla-absa benchmark --run runs/m4 --data private/prepared/reviews.jsonl --out runs/benchmark.json` measures a loaded individual neural model after warmup, with synchronization for CUDA, batch size/length/device and repeat counts recorded. The default benchmark excludes preprocessing; that flag is explicit. Parameter counts are actual instantiated counts. Full FLOPs are null with an unsupported reason; partial operator counts are not passed off as total architecture cost. Ensemble latency includes two branch executions and must be measured explicitly for the intended hardware.
 
 ## Evidence boundary
 
-The full training commands are runnable orchestration, but no original-corpus experiment was performed in this release. Synthetic tests verify implementation behavior, not paper-level effectiveness. Baseline adaptation choices and deviations must accompany any future table generated with this repository.
+The [reviewed bundle verification](../VERIFICATION.md) records the full-split baseline evaluations and the exact scope of testing. Synthetic tests verify implementation behavior, not paper-level effectiveness. Baseline adaptation choices and deviations must accompany any future table generated with this repository.

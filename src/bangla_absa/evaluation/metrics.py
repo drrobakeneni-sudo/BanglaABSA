@@ -21,7 +21,7 @@ def validate_predictions(y, probabilities):
         raise ValueError("Invalid gold label")
     if not np.isfinite(p).all() or (p < 0).any() or not np.allclose(p.sum(-1), 1, atol=1e-5):
         raise ValueError("Invalid probabilities")
-    return y, p
+    return y.astype(np.int64, copy=False), p
 
 
 def _classification(y, p):
@@ -29,6 +29,7 @@ def _classification(y, p):
         return {
             "decisions": 0,
             "accuracy": None,
+            "macro_auc": None,
             "macro_f1": None,
             "confusion": np.zeros((3, 3), dtype=int).tolist(),
             "classes": {},
